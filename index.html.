@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Space Rocket Galaxy</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#08052b;font-family:Arial;color:white}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:absolute;top:15px;left:15px;font-size:22px;font-weight:bold}
+#menu{position:absolute;inset:0;background:#100044dd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+h1{font-size:clamp(35px,9vw,65px);color:#ffdf00;text-shadow:0 0 20px #ff00cc}
+button{border:0;border-radius:30px;padding:16px 40px;background:linear-gradient(45deg,#ff00c8,#7040ff);color:white;font-size:24px;font-weight:bold}
+#controls{position:absolute;bottom:25px;width:100%;display:flex;justify-content:space-between;padding:0 25px;pointer-events:none}
+#controls button{pointer-events:auto;padding:15px 25px;background:#713dff99}
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+<div id="hud">⭐ Score: <span id="score">0</span> ❤️ <span id="life">3</span></div>
+
+<div id="menu">
+<h1>🚀 SPACE ROCKET</h1>
+<h2>🌌 GALAXY ADVENTURE 🌌</h2>
+<p>Dodge asteroids and collect stars!</p>
+<button onclick="startGame()">PLAY NOW 🚀</button>
+</div>
+
+<div id="controls">
+<button id="left">⬅️</button>
+<button id="right">➡️</button>
+</div>
+
+<script>
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+let W,H,player,rocks,stars,score,lives,active,frame;
+let left=false,right=false;
+
+function resize(){
+ W=c.width=innerWidth;
+ H=c.height=innerHeight;
+}
+resize();
+window.addEventListener("resize",resize);
+
+function startGame(){
+ player={x:W/2,y:H-120};
+ rocks=[];stars=[];score=0;lives=3;frame=0;
+ active=true;
+ document.getElementById("menu").style.display="none";
+ document.getElementById("score").textContent=0;
+ document.getElementById("life").textContent=3;
+ requestAnimationFrame(loop);
+}
+
+function buttonControl(id,dir){
+ const b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{e.preventDefault();dir(true)});
+ b.addEventListener("pointerup",()=>dir(false));
+ b.addEventListener("pointerleave",()=>dir(false));
+ b.addEventListener("pointercancel",()=>dir(false));
+}
+buttonControl("left",v=>left=v);
+buttonControl("right",v=>right=v);
+
+c.addEventListener("pointerdown",e=>moveRocket(e));
+c.addEventListener("pointermove",e=>{
+ if(e.buttons)moveRocket(e);
+});
+function moveRocket(e){
+ player.x=e.clientX;
+}
+
+function loop(){
+ if(!active)return;
+ frame++;
+
+ let bg=ctx.createLinearGradient(0,0,0,H);
+ bg.addColorStop(0,"#07002d");
+ bg.addColorStop(.5,"#25106a");
+ bg.addColorStop(1,"#08052b");
+ ctx.fillStyle=bg;
+ ctx.fillRect(0,0,W,H);
+
+ // Stars
+ for(let i=0;i<90;i++){
+  let x=(i*173)%W;
+  let y=(i*97+frame*1.5)%H;
+  ctx.fillStyle=i%3===0?"#ffcc33":"white";
+  ctx.beginPath();
+  ctx.arc(x,y,i%3===0?2.5:1.3,0,Math.PI*2);
+  ctx.fill();
+ }
+
+ // Planets
+ ctx.font="55px Arial";
+ ctx.fillText("🪐",W-85,100);
+ ctx.fillText("🌍",35,220);
+
+ if(left)player.x-=7;
+ if(right)player.x+=7;
+ player.x=Math.max(25,Math.min(W-25,player.x));
+
+ // Rocket flame
+ ctx.font="45px Arial";
+ ctx.textAlign="center";
+ ctx.fillText("🔥",player.x,player.y+40);
+ ctx.fillText("🚀",player.x,player.y);
+
+ if(frame%55===0)
+ rocks.push({x:Math.random()*(W-50)+25,y:-40,s:3+Math.random()*3});
+
+ if(frame%75===0)
+ stars.push({x:Math.random()*(W-40)+20,y:-20});
+
+ // Asteroids
+ rocks.forEach(r=>{
+  r.y+=r.s;
+  ctx.font="38px Arial";
+  ctx.fillText("☄️",r.x,r.y);
+  if(Math.hypot(r.x-player.x,r.y-player.y)<38){
+   r.y=H+100;
+   lives--;
+   document.getElementById("life").textContent=lives;
+   if(lives<=0)gameOver();
+  }
+ });
+
+ // Collect stars
+ stars.forEach(s=>{
+  s.y+=3;
+  ctx.font="28px Arial";
+  ctx.fillText("⭐",s.x,s.y);
+  if(Math.hypot(s.x-player.x,s.y-player.y)<35){
+   s.y=H+100;
+   score+=10;
+   document.getElementById("score").textContent=score;
+  }
+ });
+
+ rocks=rocks.filter(r=>r.y<H+60);
+ stars=stars.filter(s=>s.y<H+40);
+
+ if(active)requestAnimationFrame(loop);
+}
+
+function gameOver(){
+ active=false;
+ document.getElementById("menu").style.display="flex";
+ document.querySelector("#menu h1").textContent="💥 GAME OVER";
+ document.querySelector("#menu h2").textContent="Your score: "+score;
+ document.querySelector("#menu button").textContent="PLAY AGAIN 🚀";
+}
+</script>
+</body>
+</html>
