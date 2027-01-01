@@ -103,11 +103,13 @@ function loop(){
  if(right)player.x+=7;
  player.x=Math.max(25,Math.min(W-25,player.x));
 
-  // Rocket flame
- ctx.font="45px Arial";
- ctx.textAlign="center";
- ctx.fillText("🔥",player.x,player.y+40);
- ctx.fillText("🚀",player.x,player.y);
+  // Flying rocket animation
+player.y = H - 120 + Math.sin(frame * 0.12) * 18;
+
+ctx.textAlign="center";
+ctx.font="45px Arial";
+ctx.fillText("🔥",player.x,player.y+48);
+ctx.fillText("🚀",player.x,player.y);
  
 
  if(frame%55===0)
